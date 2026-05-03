@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LotoMaster Precision - Sistema de Custos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&family=Inter:wght@400;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #00040a; color: #fff; overflow-x: hidden; }
+        #matrix-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.25; }
+        .neon-text { text-shadow: 0 0 12px #00d8ff; color: #00d8ff; }
+        .matrix-card { background: rgba(0, 15, 40, 0.95); backdrop-filter: blur(12px); border: 1px solid #00d8ff; box-shadow: 0 0 20px rgba(0, 216, 255, 0.1); }
+        .ball { width: 28px; height: 28px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.7rem; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(0, 216, 255, 0.2); color: #00d8ff; position: relative; font-family: 'Fira Code', monospace; }
+        .line-green { background: #22c55e !important; color: #000 !important; box-shadow: 0 0 15px #22c55e; border: none; }
+        .mark-x { position: absolute; font-size: 20px; font-weight: 900; pointer-events: none; }
+        .x-red { color: #ff003c; text-shadow: 0 0 8px #ff003c; }
+        .x-orange { color: #f97316; text-shadow: 0 0 8px #f97316; }
+        .grid-loto { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+        .btn-desdobra { background: rgba(0, 216, 255, 0.05); border: 1px solid #00d8ff; color: #00d8ff; font-size: 0.65rem; font-weight: 800; padding: 10px 2px; transition: all 0.3s; text-transform: uppercase; }
+        .btn-desdobra:hover { background: #00d8ff; color: #000; box-shadow: 0 0 20px #00d8ff; }
+        .btn-active { background: #00d8ff !important; color: #000 !important; box-shadow: 0 0 30px #00d8ff; }
+        .price-tag { font-size: 0.85rem; font-weight: 900; color: #00d8ff; border-top: 1px solid rgba(0, 216, 255, 0.1); padding-top: 8px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body class="p-4 md:p-6">
+    <canvas id="matrix-canvas"></canvas>
+    <div class="max-w-7xl mx-auto relative z-10">
+        <header class="matrix-card rounded-3xl p-6 mb-8 flex flex-col md:flex-row justify-between items-center border-b-4 border-cyan-500">
+            <div>
+                <h1 class="text-4xl font-black neon-text italic">LOTOMASTER <span class="text-white font-light text-2xl">ULTIMATE</span></h1>
+                <p class="text-[10px] font-mono text-cyan-400">> ENGINE: UNIQUE_COMBO | ZERO_REPETITION: ON</p>
+            </div>
+            <div class="flex gap-4">
+                <div class="bg-black/50 p-3 rounded-xl border border-cyan-500/30 text-center">
+                    <span class="text-[9px] text-cyan-500 block font-bold uppercase tracking-widest">Total Desdobramento (9 Jogos)</span>
+                    <span class="text-2xl font-black text-white">R$ 31,50</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-3 md:grid-cols-6 lg:grid-cols-12 gap-3 mb-10">
+            <script>
+                for(let i=1; i<=12; i++) {
+                    document.write(`<button onclick="runUniquePrecision(${i}, this)" class="btn-desdobra rounded-xl">Módulo D${i}</button>`);
+                }
+            </script>
+        </div>
+
+        <div id="games-container" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="col-span-full py-24 text-center font-mono text-cyan-800 border-4 border-dashed border-cyan-900/30 rounded-[40px]">
+                [ SELECIONE UM DESDOBRAMENTO PARA PROCESSAR OS 9 JOGOS EXCLUSIVOS ]
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        const letters = "01010101ULTIMATE_3,50_010101";
+        const fontSize = 16; const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(0, 4, 10, 0.1)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#00d8ff"; ctx.font = fontSize + "px monospace";
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters.charAt(Math.floor(Math.random() * letters.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+
+        const STRATEGIC_LINES = [
+            [1, 6, 11], [15, 20, 25], [12, 17, 22],
+            [4, 9, 14], [11, 16, 21], [5, 10, 15],
+            [2, 7, 12], [14, 19, 24], [3, 8, 13]
+        ];
+
+        const FIXED_GAMES = [
+            { odds: [3, 9, 13, 17, 19, 21, 23], evens: [2, 4, 8, 10, 14, 16, 22, 24] },
+            { odds: [1, 3, 5, 7, 13, 15, 19, 21], evens: [2, 8, 10, 16, 18, 20, 24] },
+            { odds: [3, 7, 9, 13, 17, 19, 23], evens: [2, 6, 12, 14, 18, 20, 22, 24] }
+        ];
+
+        let generatedCombinations = new Set();
+
+        function runUniquePrecision(stage, btn) {
+            document.querySelectorAll('.btn-desdobra').forEach(b => b.classList.remove('btn-active'));
+            btn.classList.add('btn-active');
+            const container = document.getElementById('games-container');
+            container.innerHTML = '';
+            
+            for(let i = 1; i <= 9; i++) {
+                let lineIdx = (stage + i - 2) % STRATEGIC_LINES.length;
+                let currentLine = STRATEGIC_LINES[lineIdx];
+                let gameData;
+
+                if (stage === 1 && i <= 3) {
+                    gameData = FIXED_GAMES[i-1];
+                } else {
+                    gameData = generateStrictUniqueGame(stage, i);
+                }
+
+                renderCard(i, gameData, currentLine, stage);
+            }
+        }
+
+        function generateStrictUniqueGame(stage, gameIdx) {
+            const allOdds = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25];
+            const allEvens = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24];
+            let attempts = 0;
+
+            while (attempts < 200) {
+                let seed = Math.random() + stage + gameIdx + attempts;
+                const shuffle = (arr) => [...arr].sort(() => Math.sin(seed++) - 0.5);
+                
+                let shuffledOdds = shuffle(allOdds);
+                let shuffledEvens = shuffle(allEvens);
+
+                let oddQty = (gameIdx % 2 === 0) ? 8 : 7;
+                let game = {
+                    odds: shuffledOdds.slice(0, oddQty).sort((a,b)=>a-b),
+                    evens: shuffledEvens.slice(0, 15-oddQty).sort((a,b)=>a-b)
+                };
+
+                let comboKey = [...game.odds, ...game.evens].sort((a,b)=>a-b).join(',');
+                
+                if (!generatedCombinations.has(comboKey)) {
+                    generatedCombinations.add(comboKey);
+                    return game;
+                }
+                attempts++;
+            }
+            return { odds: allOdds.slice(0,7), evens: allEvens.slice(0,8) };
+        }
+
+        function renderCard(idx, base, lines, stage) {
+            const container = document.getElementById('games-container');
+            const card = document.createElement('div');
+            card.className = 'matrix-card p-5 rounded-[2rem] border-cyan-800 hover:border-cyan-400 transition-all duration-500 shadow-lg';
+            
+            const combined = [...new Set([...base.odds, ...base.evens])].sort((a,b) => a-b);
+
+            let html = `
+                <div class="flex justify-between items-center mb-4 border-b border-cyan-900/50 pb-2">
+                    <span class="text-[10px] font-mono text-cyan-400 font-bold">D${stage} | BILHETE #${idx}</span>
+                    <span class="text-[8px] font-bold text-green-500 uppercase">Verificado</span>
+                </div>
+                <div class="flex flex-col gap-5">
+                    <div class="grid-loto mx-auto">
+            `;
+
+            for (let i = 1; i <= 25; i++) {
+                let isLine = lines.includes(i);
+                let isOdd = base.odds.includes(i);
+                let isEven = base.evens.includes(i);
+                let mark = "";
+                let classes = "ball ";
+
+                if (isLine) classes += "line-green";
+                else if (isOdd) mark = '<span class="mark-x x-red">X</span>';
+                else if (isEven) mark = '<span class="mark-x x-orange">X</span>';
+
+                html += `<div class="${classes}">${i.toString().padStart(2, '0')}${mark}</div>`;
+            }
+
+            html += `
+                    </div>
+                    <div class="bg-black/60 p-4 rounded-2xl border border-cyan-900/30">
+                        <div class="flex flex-wrap gap-2 justify-center">
+                            ${combined.map(n => `
+                                <span class="text-xs font-black font-mono text-white bg-cyan-900/40 w-7 h-6 flex items-center justify-center rounded border border-cyan-800">
+                                    ${n.toString().padStart(2, '0')}
+                                </span>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="price-tag">
+                        <span class="text-[9px] uppercase text-gray-500 font-bold">Valor do Jogo</span>
+                        <span class="neon-text text-lg">R$ 3,50</span>
+                    </div>
+                </div>
+            `;
+            card.innerHTML = html;
+            container.appendChild(card);
+        }
+    </script>
+</body>
+</html>
